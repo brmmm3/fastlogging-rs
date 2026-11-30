@@ -10,7 +10,7 @@ Python wrapper for [fastlogging](https://github.com/brmmm3/fastlogging-rs/tree/m
 - Optional AES encryption for network logging
 - Support for multiprocessing (`spawn`) and threads
 - Configuration via API or configuration file (JSON, XML, YAML)
-- Requires Python >= 3.10
+- Requires Python >= 3.11
 
 ## Installation
 

@@ -77,8 +77,8 @@ jobs:
     strategy:
       matrix:
         python-version:
-          - "3.10"
-          - "3.14"
+          - "3.11"
+          - "3.15"
           - "pypy3.11"
     steps:
       - name: "Checkout"
@@ -149,37 +149,37 @@ jobs:
           - {
             runner: ubuntu-latest,
             target: x86_64,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11",
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
             maturin-args: "--release --out dist"
           }
           - {
             runner: ubuntu-latest,
             target: x86,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11",
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
             maturin-args: "--release --out dist"
           }
           - {
             runner: ubuntu-latest,
             target: aarch64,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11",
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
             maturin-args: "--release --out dist --zig"
           }
           - {
             runner: ubuntu-latest,
             target: armv7,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11",
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
             maturin-args: "--release --out dist"
           }
           - {
             runner: ubuntu-latest,
             target: s390x,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11",
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
             maturin-args: "--release --out dist"
           }
           - {
             runner: ubuntu-latest,
             target: ppc64le,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11",
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
             maturin-args: "--release --out dist"
           }
     steps:
@@ -233,13 +233,13 @@ jobs:
           - {
             runner: ubuntu-latest,
             target: x86_64,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11",
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
             maturin-args: "--release --out dist"
           }
           - {
             runner: ubuntu-latest,
             target: x86,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11",
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
             maturin-args: "--release --out dist"
           }
     steps:
@@ -301,22 +301,22 @@ jobs:
           - {
             runner: ubuntu-latest,
             target: x86_64,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11"
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11"
           }
           - {
             runner: ubuntu-latest,
             target: x86,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11"
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11"
           }
           - {
             runner: ubuntu-latest,
             target: aarch64,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11"
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11"
           }
           - {
             runner: ubuntu-latest,
             target: armv7,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11"
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11"
           }
 
     steps:
@@ -368,13 +368,13 @@ jobs:
           - {
             runner: windows-latest,
             target: x64,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11",
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
             maturin-args: "--release --out dist"
           }
           - {
             runner: windows-latest,
             target: x86,
-            interpreter: "3.10 3.11 3.12 3.13 3.14",
+            interpreter: "3.11 3.12 3.13 3.14 3.15",
             maturin-args: "--release --out dist"
           }
     steps:
@@ -426,13 +426,13 @@ jobs:
           - {
             runner: windows-latest,
             target: x64,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11",
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
             maturin-args: "--release --out dist"
           }
           - {
             runner: windows-latest,
             target: x86,
-            interpreter: "3.10 3.11 3.12 3.13 3.14",
+            interpreter: "3.11 3.12 3.13 3.14 3.15",
             maturin-args: "--release --out dist"
           }
     steps:
@@ -494,12 +494,12 @@ jobs:
           - {
             runner: macos-latest,
             target: x86_64,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11"
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11"
           }
           - {
             runner: macos-latest,
             target: aarch64,
-            interpreter: "3.10 3.11 3.12 3.13 3.14 pypy3.11"
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11"
           }
     steps:
       - name: "Checkout"

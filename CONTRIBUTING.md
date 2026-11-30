@@ -20,7 +20,7 @@ cargo clippy --all-targets --all-features -- -D warnings
 The `CI` workflow runs on every push and pull request:
 
 - `cargo fmt` and `cargo clippy` (with `-D warnings`)
-- Python tests via `maturin` + `pytest` on CPython 3.10, 3.14 and PyPy 3.11
+- Python tests via `maturin` + `pytest` on CPython 3.11, 3.15 and PyPy 3.11
 - Wheel builds for Linux (glibc and musl), Windows and macOS
 - `zizmor` (GitHub Actions security linter) over `.github/`
 - `rumdl` (Markdown linter) and `ruff` (Python linter)

@@ -11,6 +11,7 @@
 ### Changed
 
 - Increase test coverage.
+- Update min. Python version to 3.11.
 
 ### Performance
 

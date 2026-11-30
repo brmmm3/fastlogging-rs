@@ -75,7 +75,7 @@ fn main() -> Result<(), LoggingError> {
 ### Python
 
 ```bash
-pip install pyfastlogging    # requires Python >= 3.10
+pip install pyfastlogging    # requires Python >= 3.11
 ```
 
 ```python
@@ -219,7 +219,7 @@ fastlogging = { version = "0.9", default-features = false }
 | Item | Value |
 |---|---|
 | Rust | Edition 2024, so **Rust 1.85 or newer**. CI builds and tests on nightly. |
-| Python | 3.10 – 3.14 and PyPy 3.11; wheels for CPython and PyPy |
+| Python | 3.11 – 3.15 and PyPy 3.11; wheels for CPython and PyPy |
 | Operating systems | Linux (glibc and musl), Windows, macOS |
 | Linux wheel targets | x86_64, x86 (i686), aarch64, armv7, s390x, ppc64le |
 | Java | Requires **JDK 25** and Maven 3.9+ (the FFM bindings use the `java.lang.foreign` API, final since JDK 22) |
@@ -259,7 +259,7 @@ Both are outside the Cargo workspace and must be built with `make`. Run `cargo b
 first, then `make build-debug` / `make build` in the binding directory — build order matters.
 
 **Python: `ImportError` for `pyfastlogging`.**
-The import name is `pyfastlogging` (the package name), not `fastlogging`. Python 3.10 or newer
+The import name is `pyfastlogging` (the package name), not `fastlogging`. Python 3.11 or newer
 is required.
 
 **Is this thread-safe / safe from subprocesses?**
