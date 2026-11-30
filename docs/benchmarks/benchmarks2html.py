@@ -92,7 +92,11 @@ def collect_package_data():
     compact = [
         ("C", "cfastlogging/doc/benchmarks/c_benchmark.json"),
         ("C++", "cppfastlogging/doc/benchmarks/cpp_benchmark.json"),
+        ("C#", "csharpfastlogging/doc/benchmarks/csharp_benchmark.json"),
         ("Go", "gofastlogging/doc/benchmarks/go_benchmark.json"),
+        ("Java FFM", "jfastlogging/doc/benchmarks/jfastlogging_benchmark.json"),
+        ("Java JNI", "jfastlogging/doc/benchmarks/jfastlogging_benchmark.json"),
+        ("Python", "pyfastlogging/doc/benchmarks/python_benchmark.json"),
     ]
     for name, path in compact:
         packages.append(

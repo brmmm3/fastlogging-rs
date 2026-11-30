@@ -3,96 +3,108 @@
     "short" : {
       "exc" : {
         "nolog" : {
-          "ERROR" : 0.078,
-          "INFO" : 0.071,
-          "DEBUG" : 0.075,
-          "WARNING" : 0.069,
-          "CRITICAL" : 0.073
+          "EXCEPTION" : 0.025,
+          "ERROR" : 0.028,
+          "INFO" : 0.044,
+          "DEBUG" : 0.074,
+          "WARNING" : 0.028,
+          "CRITICAL" : 0.025
         },
         "rotate" : {
-          "ERROR" : 1.573,
-          "INFO" : 1.681,
-          "DEBUG" : 1.644,
-          "WARNING" : 1.612,
-          "CRITICAL" : 1.594
+          "EXCEPTION" : 0.4,
+          "ERROR" : 0.685,
+          "INFO" : 1.292,
+          "DEBUG" : 1.608,
+          "WARNING" : 1.01,
+          "CRITICAL" : 0.388
         },
         "file" : {
-          "ERROR" : 1.574,
-          "INFO" : 1.644,
-          "DEBUG" : 1.704,
-          "WARNING" : 1.683,
-          "CRITICAL" : 1.68
+          "EXCEPTION" : 0.371,
+          "ERROR" : 0.658,
+          "INFO" : 1.251,
+          "DEBUG" : 1.587,
+          "WARNING" : 0.958,
+          "CRITICAL" : 0.376
         }
       },
       "noexc" : {
         "nolog" : {
-          "ERROR" : 0.089,
-          "INFO" : 0.059,
-          "DEBUG" : 0.203,
-          "WARNING" : 0.103,
-          "CRITICAL" : 0.086
+          "EXCEPTION" : 0.033,
+          "ERROR" : 0.053,
+          "INFO" : 0.051,
+          "DEBUG" : 0.074,
+          "WARNING" : 0.034,
+          "CRITICAL" : 0.033
         },
         "rotate" : {
-          "ERROR" : 1.53,
-          "INFO" : 1.504,
-          "DEBUG" : 1.609,
-          "WARNING" : 1.557,
-          "CRITICAL" : 1.596
+          "EXCEPTION" : 0.322,
+          "ERROR" : 0.62,
+          "INFO" : 1.279,
+          "DEBUG" : 1.499,
+          "WARNING" : 0.925,
+          "CRITICAL" : 0.319
         },
         "file" : {
-          "ERROR" : 1.544,
-          "INFO" : 1.497,
-          "DEBUG" : 1.828,
-          "WARNING" : 1.511,
-          "CRITICAL" : 1.519
+          "EXCEPTION" : 0.306,
+          "ERROR" : 0.609,
+          "INFO" : 1.259,
+          "DEBUG" : 1.682,
+          "WARNING" : 0.922,
+          "CRITICAL" : 0.309
         }
       }
     },
     "long" : {
       "exc" : {
         "nolog" : {
+          "EXCEPTION" : 0.026,
           "ERROR" : 0.033,
-          "INFO" : 0.032,
-          "DEBUG" : 0.031,
-          "WARNING" : 0.031,
-          "CRITICAL" : 0.035
+          "INFO" : 0.03,
+          "DEBUG" : 0.032,
+          "WARNING" : 0.029,
+          "CRITICAL" : 0.026
         },
         "rotate" : {
-          "ERROR" : 1.63,
-          "INFO" : 1.666,
-          "DEBUG" : 1.732,
-          "WARNING" : 1.6,
-          "CRITICAL" : 1.596
+          "EXCEPTION" : 0.395,
+          "ERROR" : 0.699,
+          "INFO" : 1.341,
+          "DEBUG" : 1.67,
+          "WARNING" : 1.041,
+          "CRITICAL" : 0.399
         },
         "file" : {
-          "ERROR" : 1.536,
-          "INFO" : 1.565,
-          "DEBUG" : 1.596,
-          "WARNING" : 1.551,
-          "CRITICAL" : 1.598
+          "EXCEPTION" : 0.388,
+          "ERROR" : 0.685,
+          "INFO" : 1.295,
+          "DEBUG" : 1.537,
+          "WARNING" : 0.987,
+          "CRITICAL" : 0.385
         }
       },
       "noexc" : {
         "nolog" : {
-          "ERROR" : 0.034,
-          "INFO" : 0.035,
-          "DEBUG" : 0.035,
-          "WARNING" : 0.034,
-          "CRITICAL" : 0.033
+          "EXCEPTION" : 0.025,
+          "ERROR" : 0.03,
+          "INFO" : 0.029,
+          "DEBUG" : 0.031,
+          "WARNING" : 0.029,
+          "CRITICAL" : 0.027
         },
         "rotate" : {
-          "ERROR" : 1.601,
-          "INFO" : 1.559,
-          "DEBUG" : 1.563,
-          "WARNING" : 1.6,
-          "CRITICAL" : 1.592
+          "EXCEPTION" : 0.327,
+          "ERROR" : 0.67,
+          "INFO" : 1.337,
+          "DEBUG" : 1.647,
+          "WARNING" : 0.967,
+          "CRITICAL" : 0.324
         },
         "file" : {
-          "ERROR" : 1.624,
-          "INFO" : 1.532,
-          "DEBUG" : 1.481,
-          "WARNING" : 1.533,
-          "CRITICAL" : 1.46
+          "EXCEPTION" : 0.311,
+          "ERROR" : 0.609,
+          "INFO" : 1.186,
+          "DEBUG" : 1.485,
+          "WARNING" : 0.908,
+          "CRITICAL" : 0.313
         }
       }
     }

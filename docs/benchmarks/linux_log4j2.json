@@ -1,0 +1,112 @@
+{
+  "Linux" : {
+    "short" : {
+      "exc" : {
+        "nolog" : {
+          "EXCEPTION" : 0.026,
+          "ERROR" : 0.024,
+          "INFO" : 0.024,
+          "DEBUG" : 0.043,
+          "WARNING" : 0.024,
+          "CRITICAL" : 0.024
+        },
+        "rotate" : {
+          "EXCEPTION" : 0.072,
+          "ERROR" : 0.115,
+          "INFO" : 0.215,
+          "DEBUG" : 0.256,
+          "WARNING" : 0.15,
+          "CRITICAL" : 0.074
+        },
+        "file" : {
+          "EXCEPTION" : 0.072,
+          "ERROR" : 0.114,
+          "INFO" : 0.212,
+          "DEBUG" : 0.26,
+          "WARNING" : 0.15,
+          "CRITICAL" : 0.075
+        }
+      },
+      "noexc" : {
+        "nolog" : {
+          "EXCEPTION" : 0.024,
+          "ERROR" : 0.025,
+          "INFO" : 0.037,
+          "DEBUG" : 0.066,
+          "WARNING" : 0.039,
+          "CRITICAL" : 0.025
+        },
+        "rotate" : {
+          "EXCEPTION" : 0.065,
+          "ERROR" : 0.108,
+          "INFO" : 0.205,
+          "DEBUG" : 0.26,
+          "WARNING" : 0.148,
+          "CRITICAL" : 0.065
+        },
+        "file" : {
+          "EXCEPTION" : 0.062,
+          "ERROR" : 0.098,
+          "INFO" : 0.2,
+          "DEBUG" : 0.277,
+          "WARNING" : 0.139,
+          "CRITICAL" : 0.06
+        }
+      }
+    },
+    "long" : {
+      "exc" : {
+        "nolog" : {
+          "EXCEPTION" : 0.024,
+          "ERROR" : 0.026,
+          "INFO" : 0.026,
+          "DEBUG" : 0.024,
+          "WARNING" : 0.025,
+          "CRITICAL" : 0.026
+        },
+        "rotate" : {
+          "EXCEPTION" : 0.085,
+          "ERROR" : 0.125,
+          "INFO" : 0.23,
+          "DEBUG" : 0.282,
+          "WARNING" : 0.172,
+          "CRITICAL" : 0.082
+        },
+        "file" : {
+          "EXCEPTION" : 0.078,
+          "ERROR" : 0.119,
+          "INFO" : 0.223,
+          "DEBUG" : 0.264,
+          "WARNING" : 0.16,
+          "CRITICAL" : 0.076
+        }
+      },
+      "noexc" : {
+        "nolog" : {
+          "EXCEPTION" : 0.025,
+          "ERROR" : 0.024,
+          "INFO" : 0.025,
+          "DEBUG" : 0.025,
+          "WARNING" : 0.024,
+          "CRITICAL" : 0.025
+        },
+        "rotate" : {
+          "EXCEPTION" : 0.072,
+          "ERROR" : 0.112,
+          "INFO" : 0.224,
+          "DEBUG" : 0.276,
+          "WARNING" : 0.158,
+          "CRITICAL" : 0.069
+        },
+        "file" : {
+          "EXCEPTION" : 0.069,
+          "ERROR" : 0.118,
+          "INFO" : 0.225,
+          "DEBUG" : 0.253,
+          "WARNING" : 0.155,
+          "CRITICAL" : 0.068
+        }
+      }
+    }
+  }
+}

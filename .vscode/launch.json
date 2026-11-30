@@ -3,6 +3,13 @@
   "configurations": [
     {
       "type": "java",
+      "name": "Benchmark",
+      "request": "launch",
+      "mainClass": "org.logging.benchmarks.Benchmark",
+      "projectName": "FastLogging"
+    },
+    {
+      "type": "java",
       "name": "BenchmarksFastLoggingRs",
       "request": "launch",
       "mainClass": "org.logging.benchmarks.BenchmarksFastLoggingRs",
