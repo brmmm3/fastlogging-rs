@@ -25,25 +25,21 @@ jobs:
       url: https://test.pypi.org/p/fastlogging-rs
     steps:
       - name: Download wheels
-        uses: robinraju/release-downloader@v1 # zizmor: ignore[unpinned-uses]
-        with:
-          repository: ${{ github.repository }}
-          tag: ${{ inputs.tag }}        # Uses the tag of the release
-          fileName: "*.whl"                  # Download all wheels
-          out-file-path: dist
-          extract: false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p dist
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.whl' --dir dist
 
       - name: Remove SSE wheels
         run: rm -f dist/*-sse.whl
 
       - name: Download source distribution
-        uses: robinraju/release-downloader@v1 # zizmor: ignore[unpinned-uses]
-        with:
-          repository: ${{ github.repository }}
-          tag: ${{ inputs.tag }}
-          fileName: "*.tar.gz"               # Download the sdist
-          out-file-path: dist
-          extract: false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.tar.gz' --dir dist
 
       - name: Show what we got
         run: ls -R dist
