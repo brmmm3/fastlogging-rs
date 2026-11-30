@@ -18,7 +18,7 @@ import org.apache.logging.log4j.core.config.*;
 import org.apache.logging.log4j.core.config.builder.api.*;
 import org.apache.logging.log4j.core.config.builder.impl.BuiltConfiguration;
 
-class BenchmarksLog4j2 {
+public class BenchmarksLog4j2 {
     // Log levels
     public static final int NOLOG = 100;
     public static final int EXCEPTION = 60;

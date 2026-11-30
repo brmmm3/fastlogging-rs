@@ -4,6 +4,7 @@
 *.class
 **/bin/
 **/lib/
+**/obj/
 node_modules/
 jfastlogging/examples/BenchmarksFastLogging/target/
 jfastlogging/examples/BenchmarksLog4j/target/

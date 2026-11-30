@@ -37,7 +37,7 @@ thread-id = "5.1"
 termcolor = "1.4"
 once_cell = "1.21"
 regex = "1.12"
-zip = { version = "8.4", default-features = false, features = [
+zip = { version = "9.0", default-features = false, features = [
     "deflate",
     "zstd",
     "lzma",

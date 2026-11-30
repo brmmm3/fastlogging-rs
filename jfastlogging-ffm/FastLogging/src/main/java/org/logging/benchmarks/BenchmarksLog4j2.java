@@ -1,4 +1,4 @@
-package org.logging;
+package org.logging.benchmarks;
 
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -10,9 +10,15 @@ import java.io.File;
 import java.io.IOException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.apache.log4j.*;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.config.*;
+import org.apache.logging.log4j.core.config.builder.api.*;
+import org.apache.logging.log4j.core.config.builder.impl.BuiltConfiguration;
 
-class BenchmarksLog4j {
+class BenchmarksLog4j2 {
     // Log levels
     public static final int NOLOG = 100;
     public static final int EXCEPTION = 60;
@@ -70,6 +76,7 @@ class BenchmarksLog4j {
         return logLevel;
     }
 
+    @SuppressWarnings("DuplicatedCode")
     private static long LoggingWork(Logger logging, int cnt, boolean bWithException, String message) {
         Instant start = Instant.now();
         for (int i = 0; i < cnt; i++) {
@@ -95,7 +102,6 @@ class BenchmarksLog4j {
             logging.debug(String.format("Debug %d %s", i, message));
             if (bWithException) {
                 try {
-                    @SuppressWarnings("unused")
                     int x = 1 / 0;
                 } catch (ArithmeticException e) {
                     logging.fatal(e.getMessage());
@@ -134,35 +140,62 @@ class BenchmarksLog4j {
                 file.mkdirs();
             }
             pathName = dirName + "/" + fileName;
+            if (Files.exists(Paths.get(pathName))) {
+                Files.delete(Paths.get(pathName));
+            }
         }
         return pathName;
     }
 
-    private static long DoLog4j(int cnt, int level, String pathName, boolean bRotate,
+    private static long DoLog4j2(int cnt, int level, String pathName, boolean bRotate,
             boolean bWithException, String message) throws IOException {
         int backlog = 0;
         if (bRotate) {
             backlog = 10;
         }
-        // Initialize Logger log2j
-        Logger logging = Logger.getLogger("root");
-        logging.removeAllAppenders();
+        // Add Appender
+        LoggerContext ctx = (LoggerContext) LogManager.getContext(false);
+        Configuration config = ctx.getConfiguration();
+        ConfigurationBuilder<BuiltConfiguration> builder = ConfigurationBuilderFactory.newConfigurationBuilder();
+        LayoutComponentBuilder layoutBuilder = builder.newLayout("PatternLayout")
+                .addAttribute("pattern", "%d{yyyy-MM-dd HH:mm:ss} %-5level: %msg%n%throwable");
         Level logLevel = getLevel(level);
-        logging.setLevel(logLevel);
-        PatternLayout layout = new PatternLayout("%d{yyyy-MM-dd HH:mm:ss} %-5p %c{1}:%L - %m%n");
         if (pathName != null) {
             if (bRotate) {
-                RollingFileAppender appender = new RollingFileAppender(layout, pathName);
-                appender.setMaxFileSize("1MB");
-                appender.setMaxBackupIndex(backlog);
-                logging.addAppender(appender);
+                ComponentBuilder triggeringPolicy = builder.newComponent("Policies")
+                        .addComponent(builder.newComponent("SizeBasedTriggeringPolicy").addAttribute("size", "1M"));
+                AppenderComponentBuilder appenderBuilder = builder.newAppender("FileLogger", "RollingFile")
+                        .addAttribute("fileName", pathName)
+                        .addAttribute("filePattern", pathName + "-%d{MM-dd-yy}.log.gz")
+                        .add(layoutBuilder)
+                        .addComponent(triggeringPolicy);
+                builder.add(appenderBuilder);
+                builder.add(builder.newLogger("FileLogger", logLevel)
+                        .add(builder.newAppenderRef("FileLogger"))
+                        .addAttribute("additivity", false));
             } else {
-                FileAppender appender = new FileAppender(layout, pathName);
-                logging.addAppender(appender);
+                AppenderComponentBuilder appenderBuilder = builder.newAppender("FileLogger", "File")
+                        .addAttribute("fileName", pathName)
+                        .add(layoutBuilder);
+                builder.add(appenderBuilder);
+                builder.add(builder.newLogger("FileLogger", logLevel)
+                        .add(builder.newAppenderRef("FileLogger"))
+                        .addAttribute("additivity", false));
             }
         }
+        ctx.setConfiguration(builder.build());
+        ctx.initialize();
+        for (String key : config.getAppenders().keySet()) {
+            if (key.startsWith("DefaultConsole")) {
+                ((DefaultConfiguration) config).removeAppender(key);
+            }
+        }
+        Logger logger = ctx.getLogger("FileLogger");
+        if (pathName == null) {
+            Configurator.setLevel("FileLogger", Level.OFF);
+        }
         Instant start = Instant.now();
-        long dt0 = LoggingWork(logging, cnt, bWithException, message);
+        long dt0 = LoggingWork(logger, cnt, bWithException, message);
         Instant end = Instant.now();
         Duration dt = Duration.between(start, end);
         System.out.printf("  total: %f %f%n", (float) dt0 / 1000.0, (float) dt.toMillis() / 1000.0);
@@ -216,11 +249,11 @@ class BenchmarksLog4j {
                         try {
                             String fileName = tnfr[2];
                             String title = getTitle(msg, fileName, bRotate, bWithException, level);
-                            String pathName = getLogPathName(tmpDirName, "log4j", fileName, title);
-                            System.out.println("log4j: " + title);
+                            String pathName = getLogPathName(tmpDirName, "log4j2", fileName, title);
+                            System.out.println("log4j2: " + title);
                             int dtCnt = 0;
                             while (dtCnt++ < 10) {
-                                dtTotal += DoLog4j(cnt, level, pathName, bRotate, bWithException, message);
+                                dtTotal += DoLog4j2(cnt, level, pathName, bRotate, bWithException, message);
                                 if (dtTotal > 2000) {
                                     break;
                                 }
@@ -239,7 +272,7 @@ class BenchmarksLog4j {
         dtAllOs.put(osName, dtAllJson);
         ObjectMapper objectMapper = new ObjectMapper();
         String jacksonData = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(dtAllOs);
-        Files.write(Paths.get("../../log4j.json"), jacksonData.getBytes());
+        Files.write(Paths.get("../../log4j2.json"), jacksonData.getBytes());
         System.out.println("Finished.");
     }
 }

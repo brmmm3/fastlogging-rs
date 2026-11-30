@@ -7,11 +7,13 @@
  *   - Multiple log levels (DEBUG, INFO, WARNING, ERROR, CRITICAL)
  *
  * Build:
- *   go build -o bin/benchmark examples/benchmark/main.go
+ *   go build -o bin/benchmark benchmark/main.go
  * Run:
  *   ./bin/benchmark [count]
  *
- * Results are written to doc/benchmarks/ (JSON and HTML)
+ * Results are written to doc/benchmarks/ (JSON and HTML).
+ * The JSON file is named after the current operating system,
+ * e.g. <goos>_benchmark.json (linux_benchmark.json).
  */
 
 package main
@@ -24,6 +26,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"time"
 
@@ -436,8 +439,9 @@ func main() {
 		}
 	}
 
-	// Write JSON output
-	jsonPath := filepath.Join("doc", "benchmarks", "go_benchmark.json")
+	// Write JSON output, named after the current operating system
+	osName := runtime.GOOS
+	jsonPath := filepath.Join("doc", "benchmarks", osName+"_benchmark.json")
 	jf, err := os.Create(jsonPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Cannot open %s for writing: %v\n", jsonPath, err)

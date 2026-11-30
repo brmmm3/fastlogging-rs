@@ -1,59 +1,104 @@
-package org.logging;
+package org.logging.benchmarks;
 
-import java.io.File;
-import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
-
-import org.logging.FastLogging.CompressionMethodEnum;
-import org.logging.FastLogging.FileWriterConfig;
-import org.logging.FastLogging.Logging;
+import java.io.File;
+import java.io.IOException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.log4j.*;
 
-class BenchmarksFastLoggingRs {
-    private static long LoggingWork(Logging logging, int cnt, boolean bWithException, String message) {
+class BenchmarksLog4j {
+    // Log levels
+    public static final int NOLOG = 100;
+    public static final int EXCEPTION = 60;
+    public static final int CRITICAL = 50;
+    public static final int FATAL = CRITICAL;
+    public static final int ERROR = 40;
+    public static final int WARNING = 30;
+    public static final int WARN = WARNING;
+    public static final int INFO = 20;
+    public static final int DEBUG = 10;
+    public static final int NOTSET = 0;
+
+    static public String Level2Sym(int level) {
+        switch (level) {
+            case NOLOG:
+                return "NOLOG";
+            case EXCEPTION:
+                return "EXCEPTION";
+            case CRITICAL:
+                return "CRITICAL";
+            case ERROR:
+                return "ERROR";
+            case WARNING:
+                return "WARNING";
+            case INFO:
+                return "INFO";
+            case DEBUG:
+                return "DEBUG";
+            case NOTSET:
+                return "NOTSET";
+        }
+        return "?";
+    }
+
+    private static Level getLevel(int level) {
+        Level logLevel = Level.ALL;
+        switch (level) {
+            case NOLOG:
+                return Level.OFF;
+            case EXCEPTION:
+                return Level.FATAL;
+            case CRITICAL:
+                return Level.FATAL;
+            case ERROR:
+                return Level.ERROR;
+            case WARNING:
+                return Level.WARN;
+            case INFO:
+                return Level.INFO;
+            case DEBUG:
+                return Level.DEBUG;
+            case NOTSET:
+                return Level.ALL;
+        }
+        return logLevel;
+    }
+
+    private static long LoggingWork(Logger logging, int cnt, boolean bWithException, String message) {
         Instant start = Instant.now();
         for (int i = 0; i < cnt; i++) {
             logging.fatal(String.format("Fatal %d %s", i, message));
             logging.error(String.format("Error %d %s", i, message));
-            logging.warning(String.format("Warning %d %s", i, message));
-            logging.success(String.format("Success %d %s", i, message));
+            logging.warn(String.format("Warning %d %s", i, message));
             logging.info(String.format("Info %d %s", i, message));
             logging.debug(String.format("Debug %d %s", i, message));
-            logging.trace(String.format("Trace %d %s", i, message));
             logging.fatal(String.format("Fatal %d %s", i, message));
             logging.error(String.format("Error %d %s", i, message));
-            logging.warning(String.format("Warning %d %s", i, message));
-            logging.success(String.format("Success %d %s", i, message));
+            logging.warn(String.format("Warning %d %s", i, message));
             logging.info(String.format("Info %d %s", i, message));
             logging.debug(String.format("Debug %d %s", i, message));
-            logging.trace(String.format("Trace %d %s", i, message));
             logging.fatal(String.format("Fatal %d %s", i, message));
             logging.error(String.format("Error %d %s", i, message));
-            logging.warning(String.format("Warning %d %s", i, message));
-            logging.success(String.format("Success %d %s", i, message));
+            logging.warn(String.format("Warning %d %s", i, message));
             logging.info(String.format("Info %d %s", i, message));
             logging.debug(String.format("Debug %d %s", i, message));
-            logging.trace(String.format("Trace %d %s", i, message));
             logging.fatal(String.format("Fatal %d %s", i, message));
             logging.error(String.format("Error %d %s", i, message));
-            logging.warning(String.format("Warning %d %s", i, message));
-            logging.success(String.format("Success %d %s", i, message));
+            logging.warn(String.format("Warning %d %s", i, message));
             logging.info(String.format("Info %d %s", i, message));
             logging.debug(String.format("Debug %d %s", i, message));
-            logging.trace(String.format("Trace %d %s", i, message));
             if (bWithException) {
                 try {
                     @SuppressWarnings("unused")
                     int x = 1 / 0;
                 } catch (ArithmeticException e) {
-                    logging.exception(e.getMessage());
+                    logging.fatal(e.getMessage());
                 }
             }
         }
@@ -75,7 +120,7 @@ class BenchmarksFastLoggingRs {
         if (bWithException) {
             title += "_EXC";
         }
-        title += "_" + FastLogging.Level2Sym(level);
+        title += "_" + Level2Sym(level);
         return title;
     }
 
@@ -93,32 +138,31 @@ class BenchmarksFastLoggingRs {
         return pathName;
     }
 
-    private static long DoFastLoggingRsDefault(int cnt, int level, String pathName, boolean bRotate,
+    private static long DoLog4j(int cnt, int level, String pathName, boolean bRotate,
             boolean bWithException, String message) throws IOException {
-        int maxSize = 0;
         int backlog = 0;
-        int timeout = 0;
-        int time = 0;
-        CompressionMethodEnum compression = CompressionMethodEnum.Store;
         if (bRotate) {
-            maxSize = 1024 * 1024;
             backlog = 10;
         }
-        // Initialize Logger jfastlogging
-        // ConsoleWriterConfig console = new ConsoleWriterConfig(level, true);
-        FileWriterConfig file = null;
+        // Initialize Logger log2j
+        Logger logging = Logger.getLogger("root");
+        logging.removeAllAppenders();
+        Level logLevel = getLevel(level);
+        logging.setLevel(logLevel);
+        PatternLayout layout = new PatternLayout("%d{yyyy-MM-dd HH:mm:ss} %-5p %c{1}:%L - %m%n");
         if (pathName != null) {
-            Path path = Paths.get(pathName);
-            if (Files.exists(path)) {
-                Files.delete(path);
+            if (bRotate) {
+                RollingFileAppender appender = new RollingFileAppender(layout, pathName);
+                appender.setMaxFileSize("1MB");
+                appender.setMaxBackupIndex(backlog);
+                logging.addAppender(appender);
+            } else {
+                FileAppender appender = new FileAppender(layout, pathName);
+                logging.addAppender(appender);
             }
-            file = new FileWriterConfig(level, pathName, maxSize, backlog, timeout, time, compression);
         }
-        Logging logging = new Logging(level, "root", file);
-        // Logging logging = new Logging(level, "root", console, file);
         Instant start = Instant.now();
         long dt0 = LoggingWork(logging, cnt, bWithException, message);
-        logging.shutdown();
         Instant end = Instant.now();
         Duration dt = Duration.between(start, end);
         System.out.printf("  total: %f %f%n", (float) dt0 / 1000.0, (float) dt.toMillis() / 1000.0);
@@ -131,7 +175,6 @@ class BenchmarksFastLoggingRs {
         @SuppressWarnings("rawtypes")
         Map<String, Map> dtAllJson = new HashMap<>();
         Map<String, String> msgMessage = new HashMap<String, String>() {
-            private static final long serialVersionUID = 1L;
             {
                 put("short", "Message");
                 put("long",
@@ -141,9 +184,9 @@ class BenchmarksFastLoggingRs {
         String osName = System.getProperty("os.name");
         String tmpDirName;
         if (osName.startsWith("Windows")) {
-            tmpDirName = "C:\\temp\\jfastlogging";
+            tmpDirName = "C:\\temp\\log4j";
         } else {
-            tmpDirName = "/tmp/jfastlogging";
+            tmpDirName = "/tmp/log4j";
         }
         msgMessage.forEach((msg, message) -> {
             @SuppressWarnings("rawtypes")
@@ -166,21 +209,18 @@ class BenchmarksFastLoggingRs {
                 for (String[] tnfr : titleNameFileNamebRotate) {
                     Map<String, Double> dtAllJsonMsgExcName = new HashMap<>();
                     dtAllJsonMsgExc.put(tnfr[1], dtAllJsonMsgExcName);
-                    int[] levels = { FastLogging.DEBUG, FastLogging.INFO, FastLogging.WARNING, FastLogging.ERROR,
-                            FastLogging.CRITICAL, FastLogging.EXCEPTION };
-                    // int[] levels = { FastLogging.EXCEPTION };
+                    int[] levels = { DEBUG, INFO, WARNING, ERROR, CRITICAL, EXCEPTION };
                     for (int level : levels) {
                         boolean bRotate = tnfr[3] != null;
                         long dtTotal = 0;
                         try {
                             String fileName = tnfr[2];
                             String title = getTitle(msg, fileName, bRotate, bWithException, level);
-                            String pathName = getLogPathName(tmpDirName, "fastlogging-rs", fileName, title);
-                            System.out.println("fastlogging-rs: " + title);
+                            String pathName = getLogPathName(tmpDirName, "log4j", fileName, title);
+                            System.out.println("log4j: " + title);
                             int dtCnt = 0;
                             while (dtCnt++ < 10) {
-                                dtTotal += DoFastLoggingRsDefault(cnt, level, pathName, bRotate, bWithException,
-                                        message);
+                                dtTotal += DoLog4j(cnt, level, pathName, bRotate, bWithException, message);
                                 if (dtTotal > 2000) {
                                     break;
                                 }
@@ -189,16 +229,17 @@ class BenchmarksFastLoggingRs {
                         } catch (IOException e) {
                             throw new RuntimeException(e);
                         }
-                        dtAllJsonMsgExcName.put(FastLogging.Level2Sym(level), (float) dtTotal / 1000.0);
+                        dtAllJsonMsgExcName.put(Level2Sym(level), (float) dtTotal / 1000.0);
                     }
                 }
             }
         });
+        @SuppressWarnings("rawtypes")
         Map<String, Map> dtAllOs = new HashMap<>();
         dtAllOs.put(osName, dtAllJson);
         ObjectMapper objectMapper = new ObjectMapper();
         String jacksonData = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(dtAllOs);
-        Files.write(Paths.get("../../jfastlogging.json"), jacksonData.getBytes());
+        Files.write(Paths.get("../../log4j.json"), jacksonData.getBytes());
         System.out.println("Finished.");
     }
 }

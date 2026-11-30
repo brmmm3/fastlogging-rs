@@ -1,12 +1,12 @@
-package org.logging;
+package org.logging.examples;
 
 import java.lang.foreign.MemorySegment;
 import java.nio.charset.StandardCharsets;
 
-import org.logging.FastLogging.CallbackWriterConfig;
-import org.logging.FastLogging.CallbackWriterConfigLog;
-import org.logging.FastLogging.Logging;
-import org.logging.FastLogging.WriterTypeEnum;
+import org.logging.examples.FastLogging.CallbackWriterConfig;
+import org.logging.examples.FastLogging.CallbackWriterConfigLog;
+import org.logging.examples.FastLogging.Logging;
+import org.logging.examples.FastLogging.WriterTypeEnum;
 
 class CallbackExample implements CallbackWriterConfigLog {
   @Override

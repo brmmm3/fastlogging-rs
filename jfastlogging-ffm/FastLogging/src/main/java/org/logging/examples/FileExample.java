@@ -1,7 +1,7 @@
-package org.logging;
+package org.logging.examples;
 
-import org.logging.FastLogging.FileWriterConfig;
-import org.logging.FastLogging.Logging;
+import org.logging.examples.FastLogging.FileWriterConfig;
+import org.logging.examples.FastLogging.Logging;
 
 class FileExample {
     static void doLogging(String pathName) {

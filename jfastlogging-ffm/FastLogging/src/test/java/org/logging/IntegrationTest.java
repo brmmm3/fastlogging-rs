@@ -7,6 +7,8 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.logging.examples.FastLogging;
+
 import junit.framework.TestCase;
 
 /**

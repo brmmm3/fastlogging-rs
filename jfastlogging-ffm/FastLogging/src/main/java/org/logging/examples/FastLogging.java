@@ -1,4 +1,4 @@
-package org.logging;
+package org.logging.examples;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;

@@ -165,3 +165,114 @@ impl From<flume::SendError<ClientTypeEnum>> for LoggingError {
         LoggingError::SendError(error.to_string())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::io;
+
+    use crate::{
+        ClientTypeEnum, LoggingTypeEnum, SyslogTypeEnum, callback::CallbackTypeEnum,
+        console::ConsoleTypeEnum, otel::OpenTelemetryTypeEnum,
+    };
+
+    use super::{EFAIL, EINVAL, EIO, LoggingError};
+
+    #[test]
+    fn error_codes_cover_every_variant() {
+        let errors = [
+            (
+                LoggingError::Io {
+                    kind: "Other".into(),
+                    message: "io".into(),
+                },
+                EIO,
+            ),
+            (LoggingError::Utf8Error("utf8".into()), EINVAL),
+            (LoggingError::SyslogError("syslog".into()), EFAIL),
+            (LoggingError::RecvError("recv".into()), EFAIL),
+            (LoggingError::SendError("send".into()), EFAIL),
+            (
+                LoggingError::SendCmdError("writer".into(), "STOP".into(), "send".into()),
+                EFAIL,
+            ),
+            (
+                LoggingError::RecvAswError("writer".into(), "SYNC".into(), "recv".into()),
+                EFAIL,
+            ),
+            (LoggingError::InvalidValue("value".into()), EINVAL),
+            (LoggingError::InvalidFile("file".into()), EINVAL),
+            (
+                LoggingError::InvalidEncryption(
+                    "net".into(),
+                    crate::EncryptionMethod::NONE,
+                    "key".into(),
+                ),
+                EINVAL,
+            ),
+            (
+                LoggingError::JoinError("thread".into(), "panic".into()),
+                EFAIL,
+            ),
+            (LoggingError::ConfigError("config".into()), EINVAL),
+            (LoggingError::ArchiveError("archive".into()), EFAIL),
+        ];
+        for (error, expected) in errors {
+            assert_eq!(error.as_int(), expected, "{error}");
+            assert!(!error.to_string().is_empty());
+        }
+    }
+
+    #[test]
+    fn io_and_archive_errors_convert() {
+        let io_error = LoggingError::from(io::Error::new(io::ErrorKind::NotFound, "missing"));
+        assert!(matches!(io_error, LoggingError::Io { kind, .. } if kind == "NotFound"));
+
+        let archive_error = LoggingError::from(zip::result::ZipError::FileNotFound);
+        assert!(matches!(archive_error, LoggingError::ArchiveError(_)));
+    }
+
+    #[test]
+    fn channel_errors_convert_for_supported_message_types() {
+        let (tx, rx) = flume::bounded::<u8>(1);
+        drop(rx);
+        let error = LoggingError::from(tx.send(1).unwrap_err());
+        assert!(matches!(error, LoggingError::SendError(_)));
+
+        let (tx, rx) = flume::bounded::<LoggingTypeEnum>(1);
+        drop(rx);
+        let error = LoggingError::from(tx.send(LoggingTypeEnum::Stop).unwrap_err());
+        assert!(matches!(error, LoggingError::SendError(_)));
+
+        let (tx, rx) = flume::bounded::<ConsoleTypeEnum>(1);
+        drop(rx);
+        let error = LoggingError::from(tx.send(ConsoleTypeEnum::Stop).unwrap_err());
+        assert!(matches!(error, LoggingError::SendError(_)));
+
+        let (tx, rx) = flume::bounded::<SyslogTypeEnum>(1);
+        drop(rx);
+        let error = LoggingError::from(tx.send(SyslogTypeEnum::Stop).unwrap_err());
+        assert!(matches!(error, LoggingError::SendError(_)));
+
+        let (tx, rx) = flume::bounded::<CallbackTypeEnum>(1);
+        drop(rx);
+        let error = LoggingError::from(tx.send(CallbackTypeEnum::Stop).unwrap_err());
+        assert!(matches!(error, LoggingError::SendError(_)));
+
+        let (tx, rx) = flume::bounded::<OpenTelemetryTypeEnum>(1);
+        drop(rx);
+        let error = LoggingError::from(tx.send(OpenTelemetryTypeEnum::Stop).unwrap_err());
+        assert!(matches!(error, LoggingError::SendError(_)));
+
+        let (tx, rx) = flume::bounded::<ClientTypeEnum>(1);
+        drop(rx);
+        let error = LoggingError::from(tx.send(ClientTypeEnum::Stop).unwrap_err());
+        assert!(matches!(error, LoggingError::SendError(_)));
+
+        let (tx, rx) = flume::bounded::<u8>(1);
+        drop(tx);
+        assert!(matches!(
+            LoggingError::from(rx.recv().unwrap_err()),
+            LoggingError::RecvError(_)
+        ));
+    }
+}

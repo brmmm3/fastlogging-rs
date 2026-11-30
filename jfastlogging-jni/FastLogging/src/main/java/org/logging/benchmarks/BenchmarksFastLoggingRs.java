@@ -17,7 +17,7 @@ import org.logging.FastLogging.Logging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-class BenchmarksFastLoggingRs {
+public class BenchmarksFastLoggingRs {
     private static long LoggingWork(Logging logging, int cnt, boolean bWithException, String message) {
         Instant start = Instant.now();
         for (int i = 0; i < cnt; i++) {

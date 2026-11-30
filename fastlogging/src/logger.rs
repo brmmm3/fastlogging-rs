@@ -199,3 +199,65 @@ impl PartialEq for Logger {
             && self.tid == other.tid
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use flume::bounded;
+
+    use crate::{LoggingError, def::LoggingTypeEnum};
+
+    use super::Logger;
+
+    #[test]
+    fn logger_requires_registration_and_filters_by_level() {
+        let mut logger = Logger::new(10, "unit");
+        assert!(matches!(
+            logger.info("ignored"),
+            Err(LoggingError::ConfigError(_))
+        ));
+        assert_eq!(logger.__repr__(), "Logger(level=10 domain=unit)");
+        assert_eq!(logger.__str__(), logger.__repr__());
+        assert_eq!(logger.level(), 10);
+        logger.set_domain("changed");
+        logger.set_level(20);
+        assert_eq!(logger.domain, "changed");
+        assert_eq!(logger.level(), 20);
+
+        let (tx, rx) = bounded(16);
+        logger.set_tx(Some(tx));
+        logger.trace("trace").unwrap();
+        assert!(rx.is_empty());
+        logger.info("info").unwrap();
+        assert!(
+            matches!(rx.recv().unwrap(), LoggingTypeEnum::Message((20, domain, message)) if domain == "changed" && message == "changed: info")
+        );
+    }
+
+    #[test]
+    fn extended_logger_sends_thread_metadata_and_all_levels() {
+        let mut logger = Logger::new_ext(0, "extended", true, true);
+        let (tx, rx) = bounded(16);
+        logger.set_tx(Some(tx));
+
+        logger.trace("trace").unwrap();
+        logger.debug("debug").unwrap();
+        logger.info("info").unwrap();
+        logger.success("success").unwrap();
+        logger.warning("warning").unwrap();
+        logger.error("error").unwrap();
+        logger.critical("critical").unwrap();
+        logger.fatal("fatal").unwrap();
+        logger.exception("exception").unwrap();
+
+        for _ in 0..9 {
+            assert!(
+                matches!(rx.recv().unwrap(), LoggingTypeEnum::MessageExt((_, domain, _, tid, tname)) if domain == "extended" && tid > 0 && !tname.is_empty())
+            );
+        }
+
+        let detached = Logger::new_ext(0, "detached", false, false);
+        assert_eq!(logger, Logger::new_ext(0, "extended", true, true));
+        assert_ne!(logger, detached);
+        detached.flush(0.01);
+    }
+}

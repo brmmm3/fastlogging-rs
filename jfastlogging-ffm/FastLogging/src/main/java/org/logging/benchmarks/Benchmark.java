@@ -1,4 +1,4 @@
-package org.logging;
+package org.logging.benchmarks;
 
 import java.io.File;
 import java.io.IOException;
@@ -14,10 +14,6 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import org.logging.FastLogging.CompressionMethodEnum;
-import org.logging.FastLogging.FileWriterConfig;
-import org.logging.FastLogging.Logging;
-
 import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.encoder.PatternLayoutEncoder;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -30,6 +26,10 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.config.Configuration;
 import org.apache.logging.log4j.core.config.builder.api.*;
 import org.apache.logging.log4j.core.config.builder.impl.BuiltConfiguration;
+import org.logging.examples.FastLogging;
+import org.logging.examples.FastLogging.CompressionMethodEnum;
+import org.logging.examples.FastLogging.FileWriterConfig;
+import org.logging.examples.FastLogging.Logging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 

@@ -12,7 +12,7 @@ import java.io.IOException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.log4j.*;
 
-class BenchmarksLog4j {
+public class BenchmarksLog4j {
     // Log levels
     public static final int NOLOG = 100;
     public static final int EXCEPTION = 60;

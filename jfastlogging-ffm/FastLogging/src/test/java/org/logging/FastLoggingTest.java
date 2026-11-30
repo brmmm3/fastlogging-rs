@@ -1,5 +1,7 @@
 package org.logging;
 
+import org.logging.examples.FastLogging;
+
 import junit.framework.TestCase;
 
 /**

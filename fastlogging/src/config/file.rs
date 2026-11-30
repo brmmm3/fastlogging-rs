@@ -455,3 +455,112 @@ impl fmt::Display for ConfigFile {
         )
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use tempfile::TempDir;
+
+    use crate::{ConsoleWriterConfig, DEBUG, NOTSET, config::LoggingInstance};
+
+    use super::{ConfigFile, FileConfig, FileMerge};
+
+    #[test]
+    fn config_file_codecs_roundtrip_and_reject_invalid_data() {
+        let file = ConfigFile::new();
+
+        let json = file.to_json().unwrap();
+        assert!(ConfigFile::from_json(Path::new("config.json"), &json).is_ok());
+        assert!(ConfigFile::from_json(Path::new("config.json"), "{").is_err());
+
+        let yaml = file.to_yaml().unwrap();
+        assert!(ConfigFile::from_yaml(Path::new("config.yaml"), &yaml).is_ok());
+        assert!(ConfigFile::from_yaml(Path::new("config.yaml"), "[").is_err());
+
+        let xml = file.to_xml().unwrap();
+        // XML deserialization currently requires a `configs` element even when
+        // the serialized configuration contains no writers.
+        assert!(ConfigFile::from_xml(Path::new("config.xml"), &xml).is_err());
+        assert!(ConfigFile::from_xml(Path::new("config.xml"), "<invalid").is_err());
+
+        assert!(file.to_string().contains("level="));
+    }
+
+    #[test]
+    fn config_file_load_and_save_validate_paths_and_formats() {
+        let temp_dir = TempDir::with_prefix("fastlogging_config").unwrap();
+        let mut file = ConfigFile::new();
+
+        assert!(file.load(&temp_dir.path().join("no_extension")).is_err());
+        assert!(
+            file.save(Some(&temp_dir.path().join("no_extension")))
+                .is_err()
+        );
+        assert!(file.load(&temp_dir.path().join("missing.json")).is_err());
+
+        let unknown = temp_dir.path().join("config.txt");
+        std::fs::write(&unknown, "{}").unwrap();
+        assert!(file.load(&unknown).is_err());
+        assert!(file.save(Some(&unknown)).is_err());
+
+        let too_large = temp_dir.path().join("large.json");
+        std::fs::write(&too_large, vec![b' '; 4097]).unwrap();
+        assert!(file.load(&too_large).is_err());
+
+        let malformed = temp_dir.path().join("malformed.json");
+        std::fs::write(&malformed, "{").unwrap();
+        assert!(file.load(&malformed).is_err());
+
+        for extension in ["json", "yaml", "xml"] {
+            let path = temp_dir.path().join(format!("config.{extension}"));
+            file.save(Some(&path)).unwrap();
+            let mut loaded = ConfigFile::new();
+            if extension == "xml" {
+                assert!(loaded.load(&path).is_err());
+            } else {
+                loaded.load(&path).unwrap();
+                assert!(loaded.to_string().contains("level="));
+            }
+        }
+    }
+
+    #[test]
+    fn config_merge_handles_missing_file_replace_and_merge() {
+        let temp_dir = TempDir::with_prefix("fastlogging_merge").unwrap();
+        let path = temp_dir.path().join("config.json");
+        let missing = ConfigFile::new();
+        assert!(
+            missing
+                .merge(
+                    &mut LoggingInstance::new(NOTSET, "root".into(), Vec::new()).unwrap(),
+                    FileMerge::Merge,
+                )
+                .is_ok()
+        );
+
+        let mut file = ConfigFile::new();
+        file.path = path.clone();
+        file.config = FileConfig::default();
+        file.config.level = DEBUG;
+        file.config.domain = "from-file".into();
+        file.config.configs = vec![ConsoleWriterConfig::new(DEBUG, false).into()];
+        file.save(Some(&path)).unwrap();
+
+        let mut instance = LoggingInstance::new(
+            NOTSET,
+            "original".into(),
+            vec![ConsoleWriterConfig::new(NOTSET, false).into()],
+        )
+        .unwrap();
+        file.merge(&mut instance, FileMerge::Merge).unwrap();
+        assert_eq!(instance.domain, "from-file");
+        assert_eq!(instance.level, DEBUG);
+        assert_eq!(instance.writers.len(), 1);
+
+        file.merge(&mut instance, FileMerge::Replace).unwrap();
+        assert_eq!(instance.domain, "from-file");
+        assert_eq!(instance.level, DEBUG);
+        assert_eq!(instance.writers.len(), 0);
+    }
+}

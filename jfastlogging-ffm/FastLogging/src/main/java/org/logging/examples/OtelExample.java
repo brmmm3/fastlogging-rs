@@ -1,7 +1,7 @@
-package org.logging;
+package org.logging.examples;
 
-import org.logging.FastLogging.Logging;
-import org.logging.FastLogging.OpenTelemetryWriterConfig;
+import org.logging.examples.FastLogging.Logging;
+import org.logging.examples.FastLogging.OpenTelemetryWriterConfig;
 
 class OtelExample {
     static void doLogging() {

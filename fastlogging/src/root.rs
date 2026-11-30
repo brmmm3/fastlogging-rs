@@ -25,98 +25,103 @@ use crate::{
 pub static PARENT_LOGGER_ADDRESS: Lazy<RwLock<Option<(u32, ClientWriterConfig)>>> =
     Lazy::new(|| RwLock::new(None));
 
-pub static ROOT_LOGGER: Lazy<RwLock<Logging>> = Lazy::new(|| {
-    fn create_default_logger(config_file: Option<PathBuf>) -> Logging {
-        let mut logging = Logging::new(NOTSET, "root", None, None, config_file).unwrap();
-        if let Err(err) =
-            logging.set_root_writer_config(&WriterConfigEnum::Server(ServerConfig::new(
-                NOTSET,
-                "127.0.0.1",
-                EncryptionMethod::AuthKey(AUTH_KEY.to_vec()),
-            )))
-        {
-            eprintln!("Failed to create Root ServerLogger: {err:?}");
+fn get_port_file(pid: u32) -> PathBuf {
+    let mut path = env::temp_dir();
+    path.push(format!("fastlogging_rs_server_port.{pid}"));
+    path
+}
+
+fn get_parent_server_address_from(
+    port_file: &Path,
+) -> Result<Option<(String, EncryptionMethod)>, LoggingError> {
+    if !port_file.exists() {
+        return Ok(None);
+    }
+    let mut buffer = Vec::new();
+    if fs::File::open(port_file)?.read_to_end(&mut buffer)? < 4 {
+        return Ok(None);
+    }
+    let port = u16::from_le_bytes(buffer[..2].try_into().unwrap());
+    let address = format!("127.0.0.1:{port}");
+    let encryption = match buffer[2] {
+        0 => EncryptionMethod::NONE,
+        1 => EncryptionMethod::AuthKey(buffer[3..].to_vec()),
+        2 => EncryptionMethod::AES(buffer[3..].to_vec()),
+        _ => {
+            return Err(LoggingError::InvalidValue(format!(
+                "Invalid encryption type {}",
+                buffer[2]
+            )));
         }
-        logging.drop = false;
+    };
+    if let Ok(mut stream) = TcpStream::connect(&address) {
+        stream.write_all(&[0xfe, 0xff, 0xff, 0xff])?;
+        stream.flush()?;
+        stream.shutdown(Shutdown::Both)?;
+        return Ok(Some((address, encryption)));
+    }
+    Ok(None)
+}
+
+fn create_default_logger(config_file: Option<PathBuf>) -> Logging {
+    let mut logging = Logging::new(NOTSET, "root", None, None, config_file).unwrap();
+    if let Err(err) = logging.set_root_writer_config(&WriterConfigEnum::Server(ServerConfig::new(
+        NOTSET,
+        "127.0.0.1",
+        EncryptionMethod::AuthKey(AUTH_KEY.to_vec()),
+    ))) {
+        eprintln!("Failed to create Root ServerLogger: {err:?}");
+    }
+    logging.drop = false;
+    logging
+}
+
+fn setup_logging_with(
+    parent_server: Option<(String, EncryptionMethod)>,
+    default_file_config: (PathBuf, Vec<u8>),
+) -> Result<Logging, LoggingError> {
+    let mut logging = create_default_logger(None);
+    if let Ok(server) = logging.get_server_config(0) {
+        let port_file = get_port_file(process::id());
+        // Server config above is just a copy. So we need to access the original directly.
         logging
+            .instance
+            .read()
+            .get_server_config(0)
+            .unwrap()
+            .port_file = Some(port_file.clone());
+        let mut file = fs::File::create(port_file)?;
+        file.write_all(&u16::to_le_bytes(server.port))?;
+        file.write_all(&logging.get_server_auth_key().to_bytes())?;
     }
-
-    fn get_port_file(pid: u32) -> PathBuf {
-        let mut temp_dir = env::temp_dir();
-        temp_dir.push(format!("fastlogging_rs_server_port.{pid}"));
-        temp_dir
-    }
-
-    fn get_parent_server_address() -> Result<Option<(String, EncryptionMethod)>, LoggingError> {
-        let port_file = get_port_file(getppid());
-        if port_file.exists() {
-            // Parent process exists. Check if logging server is reachable.
-            let mut buffer = Vec::new();
-            if fs::File::open(port_file)?.read_to_end(&mut buffer)? >= 4 {
-                let port = u16::from_le_bytes(buffer[..2].try_into().unwrap());
-                let address = format!("127.0.0.1:{port}");
-                let encryption = match buffer[2] {
-                    0 => EncryptionMethod::NONE,
-                    1 => EncryptionMethod::AuthKey(buffer[3..].to_vec()),
-                    2 => EncryptionMethod::AES(buffer[3..].to_vec()),
-                    _ => {
-                        return Err(LoggingError::InvalidValue(format!(
-                            "Invalid encryption type {}",
-                            buffer[2]
-                        )));
-                    }
-                };
-                if let Ok(mut stream) = TcpStream::connect(&address) {
-                    let buffer = vec![0xfeu8, 0xffu8, 0xffu8, 0xffu8];
-                    stream.write_all(&buffer)?;
-                    stream.flush()?;
-                    stream.shutdown(Shutdown::Both)?;
-                    return Ok(Some((address, encryption)));
-                }
-            }
-        }
-        Ok(None)
-    }
-
-    fn setup_logging() -> Result<Logging, LoggingError> {
-        // Check if parent process with fastlogging instance exists.
-        let mut logging = create_default_logger(None);
-        if let Ok(server) = logging.get_server_config(0) {
-            let port_file = get_port_file(process::id());
-            // Server config above is just a copy. So we need to access the original directly.
-            logging
-                .instance
-                .read()
-                .get_server_config(0)
-                .unwrap()
-                .port_file = Some(port_file.clone());
-            let mut file = fs::File::create(port_file)?;
-            file.write_all(&u16::to_le_bytes(server.port))?;
-            file.write_all(&logging.get_server_auth_key().to_bytes())?;
-        }
-        if let Some((server_address, encryption)) = get_parent_server_address()? {
-            // Connect to parent server port
-            let mut client = ClientWriterConfig::new(NOTSET, server_address, encryption);
-            client.debug = logging.instance.read().debug;
-            *PARENT_LOGGER_ADDRESS.write() = Some((getppid(), client.clone()));
-            logging.add_writer_config(&WriterConfigEnum::Client(client))?;
+    if let Some((server_address, encryption)) = parent_server {
+        // Connect to parent server port
+        let mut client = ClientWriterConfig::new(NOTSET, server_address, encryption);
+        client.debug = logging.instance.read().debug;
+        *PARENT_LOGGER_ADDRESS.write() = Some((getppid(), client.clone()));
+        logging.add_writer_config(&WriterConfigEnum::Client(client))?;
+    } else {
+        // If default config file exists, then use this configuration. Else create default console logger.
+        if default_file_config.1.is_empty() {
+            logging.add_writer_config(&WriterConfigEnum::Console(ConsoleWriterConfig::new(
+                NOTSET, false,
+            )))?;
         } else {
-            // If default config file exists, then use this configuration. Else create default console logger.
-            let default_file_config = default_config_file();
-            if default_file_config.1.is_empty() {
-                logging.add_writer_config(&WriterConfigEnum::Console(ConsoleWriterConfig::new(
-                    NOTSET, false,
-                )))?;
-            } else {
-                let mut config_file = ConfigFile::new();
-                config_file.load(&default_file_config.0)?;
-                let mut instance = logging.instance.write();
-                config_file.merge(&mut instance, FileMerge::MergeReplace)?;
-            }
+            let mut config_file = ConfigFile::new();
+            config_file.load(&default_file_config.0)?;
+            let mut instance = logging.instance.write();
+            config_file.merge(&mut instance, FileMerge::MergeReplace)?;
         }
-        Ok(logging)
     }
+    Ok(logging)
+}
 
+fn setup_logging() -> Result<Logging, LoggingError> {
+    let parent_server = get_parent_server_address_from(&get_port_file(getppid()))?;
+    setup_logging_with(parent_server, default_config_file())
+}
+
+pub static ROOT_LOGGER: Lazy<RwLock<Logging>> = Lazy::new(|| {
     let logging = match setup_logging() {
         Ok(l) => l,
         Err(e) => {
@@ -382,4 +387,194 @@ pub fn fatal<S: Into<String>>(message: S) -> Result<(), LoggingError> {
 /// Log EXCEPTION level message.
 pub fn exception<S: Into<String>>(message: S) -> Result<(), LoggingError> {
     ROOT_LOGGER.read().exception(message)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{fs, net::TcpListener, sync::Arc, thread};
+
+    use tempfile::TempDir;
+
+    use crate::{
+        CallbackWriterConfig, ConsoleWriter, ConsoleWriterConfig, DEBUG, ExtConfig,
+        FileWriterConfig, LevelSyms, LoggingError, MessageStructEnum, NOTSET, SyslogWriterConfig,
+        WriterConfigEnum, WriterTypeEnum,
+    };
+
+    use super::*;
+
+    #[test]
+    fn root_wrappers_and_setup_helpers_cover_public_paths() {
+        let temp_dir = TempDir::with_prefix("fastlogging_root_tests").unwrap();
+        let port_file = temp_dir.path().join("parent.port");
+        assert!(
+            get_parent_server_address_from(&port_file)
+                .unwrap()
+                .is_none()
+        );
+        fs::write(&port_file, [1, 2, 1]).unwrap();
+        assert!(
+            get_parent_server_address_from(&port_file)
+                .unwrap()
+                .is_none()
+        );
+
+        for (tag, expected) in [
+            (0u8, EncryptionMethod::NONE),
+            (1u8, EncryptionMethod::AuthKey(vec![9, 8, 7])),
+            (2u8, EncryptionMethod::AES(vec![9, 8, 7])),
+        ] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let server = thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut message = [0; 4];
+                stream.read_exact(&mut message).unwrap();
+                assert_eq!(message, [0xfe, 0xff, 0xff, 0xff]);
+            });
+            let mut data = port.to_le_bytes().to_vec();
+            data.push(tag);
+            data.extend([9, 8, 7]);
+            fs::write(&port_file, data).unwrap();
+            let (address, key) = get_parent_server_address_from(&port_file).unwrap().unwrap();
+            assert_eq!(address, format!("127.0.0.1:{port}"));
+            assert_eq!(key.to_bytes(), expected.to_bytes());
+            server.join().unwrap();
+        }
+        let mut invalid = 0u16.to_le_bytes().to_vec();
+        invalid.extend([3, 0]);
+        fs::write(&port_file, invalid).unwrap();
+        assert!(matches!(
+            get_parent_server_address_from(&port_file),
+            Err(LoggingError::InvalidValue(_))
+        ));
+
+        let mut configured = setup_logging_with(None, (PathBuf::new(), Vec::new())).unwrap();
+        assert!(matches!(
+            configured.get_writer_config(1),
+            Some(WriterConfigEnum::Console(_))
+        ));
+        configured.shutdown(false).unwrap();
+
+        let config_path = temp_dir.path().join("bad.json");
+        fs::write(&config_path, "{").unwrap();
+        assert!(setup_logging_with(None, (config_path, b"json".to_vec())).is_err());
+
+        root_init();
+        let log_path = temp_dir.path().join("root.log");
+        let mut configs = vec![
+            ConsoleWriterConfig::new(DEBUG, false).into(),
+            FileWriterConfig::new(DEBUG, log_path.clone(), 0, 0, None, None, None)
+                .unwrap()
+                .into(),
+            CallbackWriterConfig::new(DEBUG, Some(Box::new(|_, _, _| Ok(())))).into(),
+        ];
+        let syslog_available = Path::new("/dev/log").exists();
+        if syslog_available {
+            configs.push(SyslogWriterConfig::new(DEBUG, None, "root-test", 0).into());
+        }
+        let ids = add_writer_configs(configs).unwrap();
+        let single_id = add_writer_config(&ConsoleWriterConfig::new(DEBUG, false).into()).unwrap();
+        let extra = ConsoleWriter::new(
+            ConsoleWriterConfig::default(),
+            Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        )
+        .unwrap();
+        let direct_id = add_writer(WriterEnum::Console(Box::new(extra)));
+        let another = ConsoleWriter::new(
+            ConsoleWriterConfig::default(),
+            Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        )
+        .unwrap();
+        let extra_ids = add_writers(vec![WriterEnum::Console(Box::new(another))]);
+
+        set_root_level(NOTSET);
+        assert_eq!(get_root_level(), NOTSET);
+        set_domain("root-test");
+        set_level2sym(&LevelSyms::Short);
+        set_ext_config(&ExtConfig::new(
+            MessageStructEnum::String,
+            true,
+            true,
+            true,
+            false,
+            true,
+        ));
+        set_debug(1);
+        for wid in ids
+            .iter()
+            .chain([&direct_id, &single_id])
+            .chain(extra_ids.iter())
+        {
+            assert!(get_writer_config(*wid).is_some());
+            set_level(*wid, DEBUG).unwrap();
+            disable(*wid).unwrap();
+            enable(*wid).unwrap();
+        }
+        assert!(remove_writer(single_id).is_some());
+        assert!(set_level(usize::MAX, DEBUG).is_err());
+        disable_type(WriterTypeEnum::Console).unwrap();
+        enable_type(WriterTypeEnum::Console).unwrap();
+        if syslog_available {
+            disable_type(WriterTypeEnum::Syslog).unwrap();
+            enable_type(WriterTypeEnum::Syslog).unwrap();
+        }
+
+        let mut logger = Logger::new(DEBUG, "root-child");
+        add_logger(&mut logger);
+        trace("trace").unwrap();
+        debug("debug").unwrap();
+        info("info").unwrap();
+        success("success").unwrap();
+        warning("warning").unwrap();
+        error("error").unwrap();
+        critical("critical").unwrap();
+        fatal("fatal").unwrap();
+        exception("exception").unwrap();
+        logger.info("child").unwrap();
+        remove_logger(&mut logger);
+        assert!(matches!(
+            logger.info("detached"),
+            Err(LoggingError::ConfigError(_))
+        ));
+
+        sync(vec![WriterTypeEnum::Files, WriterTypeEnum::Callback], 2.0).unwrap();
+        sync_all(2.0).unwrap();
+        rotate(Some(log_path.clone())).unwrap();
+        rotate(None).unwrap();
+        assert!(get_writer_configs().len() >= 3);
+        assert!(get_config_string().contains("root-test"));
+        save_config(Some(&temp_dir.path().join("saved.json"))).unwrap();
+        assert!(get_server_config(usize::MAX).is_err());
+        assert!(get_server_configs().contains_key(&0));
+        assert!(get_root_server_address_port().is_some());
+        assert!(get_server_addresses_ports().contains_key(&0));
+        assert!(get_server_addresses().contains_key(&0));
+        assert!(get_server_ports().contains_key(&0));
+        assert!(get_server_auth_key().key().is_some());
+        assert!(get_parent_pid().is_none());
+        assert!(get_parent_client_writer_config().is_none());
+        assert!(get_parent_pid_client_writer_config().is_none());
+        assert!(set_encryption(ids[1], EncryptionMethod::NONE).is_err());
+        assert!(
+            set_root_writer_config(&WriterConfigEnum::Console(ConsoleWriterConfig::default()))
+                .is_err()
+        );
+        assert!(set_root_writer(WriterEnum::Root).is_err());
+        let invalid_client = WriterConfigEnum::Client(crate::ClientWriterConfig::new(
+            DEBUG,
+            "127.0.0.1:1",
+            EncryptionMethod::AES(vec![1]),
+        ));
+        assert!(add_writer_config(&invalid_client).is_err());
+        assert!(add_writer_configs(vec![invalid_client]).is_err());
+        assert!(get_writer_config(usize::MAX).is_none());
+        assert!(remove_writer(usize::MAX).is_none());
+        for wid in ids.into_iter().chain([direct_id]).chain(extra_ids) {
+            let _ = remove_writer(wid);
+        }
+        let _ = remove_writers(Some(Vec::new()));
+        shutdown(false).unwrap();
+        shutdown(false).unwrap();
+    }
 }
