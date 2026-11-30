@@ -79,7 +79,7 @@ On Windows PowerShell:
 ```
 
 The JAR is written to
-`FastLogging/target/FastLogging-0.9.0-jni.jar` and includes the native
+`FastLogging/target/FastLogging-0.9.1-jni.jar` and includes the native
 library under `lib/jfastlogging.dll`. The PowerShell script also accepts
 `-SkipNativeBuild` when the native DLL has already been built.
 

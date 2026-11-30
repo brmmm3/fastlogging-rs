@@ -4,6 +4,14 @@
 
 ## [0.9.1] - 2026-??-??
 
+### Fixed
+
+- Fix: Thread 'FileWriter' panics with SystemTimeError on default 3600s timeout due to unrefreshed create_time
+
+### Changed
+
+- Increase test coverage.
+
 ### Performance
 
 - pyfastlogging: Cache reference to ``sys._getframe``, shared by loggers.

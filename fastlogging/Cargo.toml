@@ -1,6 +1,6 @@
 [package]
 name = "fastlogging"
-version = "0.9.0"
+version = "0.9.1"
 edition = "2024"
 authors = ["Martin Bammer <mrbm74@gmail.com>"]
 description = "A lightning fast logger, written in Rust, for multiple platforms and languages."
@@ -31,13 +31,13 @@ gethostname = "1.1"
 flume = "0.12"
 chrono = "0.4"
 num_cpus = "1.17"
-parking_lot = "0.12"
+parking_lot = "0.13"
 threadpool = "1.8"
 thread-id = "5.1"
 termcolor = "1.4"
 once_cell = "1.21"
-regex = "1.12"
-zip = { version = "9.0", default-features = false, features = [
+regex = "1.13"
+zip = { version = "9.9", default-features = false, features = [
     "deflate",
     "zstd",
     "lzma",
@@ -49,7 +49,7 @@ serde_derive = { version = "1.0", optional = true }
 serde_json = { version = "1.0" }
 serde_yaml = { version = "0.9", optional = true }
 quick-xml = { version = "0.42", features = ["serialize"], optional = true }
-ureq = "3.4"
+ureq = "3.5"
 
 [target.'cfg(unix)'.dependencies]
 syslog = "7.0"
@@ -57,7 +57,7 @@ syslog = "7.0"
 [target.'cfg(windows)'.dependencies]
 log = { version = "0.4", features = ["std"] }
 eventlog = "0.4"
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32",
     "Win32_Foundation",
     "Win32_System",
@@ -71,7 +71,7 @@ criterion = { version = "0.8", features = ["html_reports"] }
 tempfile = "3.27"
 
 [target.'cfg(unix)'.dev-dependencies]
-fork = "0.10"
+fork = "0.12"
 
 [[bench]]
 name = "benchmarks"
