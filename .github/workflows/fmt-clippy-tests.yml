@@ -1,4 +1,4 @@
-name: CI
+name: fmt-clippy-tests
 
 permissions:
   contents: read
