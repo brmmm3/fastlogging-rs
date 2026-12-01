@@ -1,0 +1,235 @@
+name: CI
+
+permissions:
+  contents: read
+  packages: read
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: "linux (${{ matrix.platform.runner }} / ${{ matrix.platform.target }})"
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      max-parallel: 3
+      matrix:
+        platform:
+          - {
+            runner: ubuntu-latest,
+            target: x86,
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
+            maturin-args: "--release --out dist"
+          }
+          - {
+            runner: ubuntu-latest,
+            target: armv7,
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
+            maturin-args: "--release --out dist"
+          }
+          - {
+            runner: ubuntu-latest,
+            target: s390x,
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
+            maturin-args: "--release --out dist"
+          }
+          - {
+            runner: ubuntu-latest,
+            target: ppc64le,
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
+            maturin-args: "--release --out dist"
+          }
+    steps:
+
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Setup Python"
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # 7.0.0
+        with:
+          python-version: 3.x
+
+      - name: Install nightly Rust
+        uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # zizmor: ignore[unpinned-uses]
+        with:
+          toolchain: nightly
+          components: rustc, cargo, rustfmt
+
+      - name: Enable sccache properly for nightly
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        run: |
+          echo "RUSTC_WRAPPER=sccache" >> $GITHUB_ENV
+          echo "SCCACHE_IDLE_TIMEOUT=0" >> $GITHUB_ENV
+
+      - name: "Build wheels"
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          rust-toolchain: nightly
+          target: ${{ matrix.platform.target }}
+          args: ${{ matrix.platform.maturin-args }} --interpreter ${{ matrix.platform.interpreter }}
+          sccache: ${{ !startsWith(github.ref, 'refs/tags/') }} # zizmor: ignore[cache-poisoning]
+          manylinux: auto
+          working-directory: pyfastlogging
+
+      - name: "Upload wheels"
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # 7.0.1
+        with:
+          name: wheels-linux-${{ matrix.platform.target }}
+          path: pyfastlogging/dist/*.whl
+
+  windows:
+    name: "windows (${{ matrix.platform.runner }} / ${{ matrix.platform.target }})"
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      matrix:
+        platform:
+          - {
+            runner: windows-latest,
+            target: x86,
+            interpreter: "3.11 3.12 3.13 3.14 3.15",
+            maturin-args: "--release --out dist"
+          }
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Setup Python"
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # 7.0.0
+        with:
+          python-version: 3.x
+          architecture: ${{ matrix.platform.target }}
+
+      - name: Install nightly Rust
+        uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
+        with:
+          toolchain: nightly
+          components: rustc, cargo, rustfmt
+
+      - name: Enable sccache properly for nightly
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        run: |
+          echo "RUSTC_WRAPPER=sccache" >> $GITHUB_ENV
+          echo "SCCACHE_IDLE_TIMEOUT=0" >> $GITHUB_ENV
+
+      - name: "Build wheels"
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          rust-toolchain: nightly
+          target: ${{ matrix.platform.target }}
+          args: ${{ matrix.platform.maturin-args }} --interpreter ${{ matrix.platform.interpreter }}
+          sccache: ${{ !startsWith(github.ref, 'refs/tags/') }} # zizmor: ignore[cache-poisoning]
+          working-directory: pyfastlogging
+
+      - name: "Upload wheels"
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # 7.0.1
+        with:
+          name: wheels-windows-${{ matrix.platform.target }}
+          path: pyfastlogging/dist/*.whl
+
+  windows-sse:
+    name: "windows-sse (${{ matrix.platform.runner }} / ${{ matrix.platform.target }})"
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      matrix:
+        platform:
+          - {
+            runner: windows-latest,
+            target: x86,
+            interpreter: "3.11 3.12 3.13 3.14 3.15",
+            maturin-args: "--release --out dist"
+          }
+    steps:
+
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Setup Python"
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # 7.0.0
+        with:
+          python-version: 3.x
+          architecture: ${{ matrix.platform.target }}
+
+      - name: Install nightly Rust
+        uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
+        with:
+          toolchain: nightly
+          components: rustc, cargo, rustfmt
+
+      - name: Enable sccache properly for nightly
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        run: |
+          echo "RUSTC_WRAPPER=sccache" >> $GITHUB_ENV
+          echo "SCCACHE_IDLE_TIMEOUT=0" >> $GITHUB_ENV
+
+      - name: "Build wheels for older CPUs (SSE)"
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        env:
+          RUSTFLAGS: "-C target-cpu=x86-64-v2 -Zshare-generics=n"
+        with:
+          rust-toolchain: nightly
+          target: ${{ matrix.platform.target }}
+          args: ${{ matrix.platform.maturin-args }} --interpreter ${{ matrix.platform.interpreter }}
+          sccache: ${{ !startsWith(github.ref, 'refs/tags/') }} # zizmor: ignore[cache-poisoning]
+          working-directory: pyfastlogging
+
+      - name: Add postfix to wheel name
+        shell: bash
+        run: |
+          for wheel in pyfastlogging/dist/*.whl; do
+            mv "$wheel" "${wheel%.whl}-sse.whl"
+          done
+
+      - name: "Upload wheels"
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # 7.0.1
+        with:
+          name: wheels-windows-${{ matrix.platform.target }}-sse
+          path: pyfastlogging/dist/*.whl
+
+  release:
+    name: "Release"
+    runs-on: ubuntu-latest
+    if: ${{ startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
+    needs: [ linux, windows, windows-sse ]
+    permissions:
+      # Use to sign the release artifacts
+      id-token: write
+      # Used to upload release artifacts
+      contents: write
+      # Used to generate artifact attestation
+      attestations: write
+    steps:
+      - name: "Download all artifacts"
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # 8.0.1
+        with:
+          path: artifacts
+          pattern: wheels-*
+          merge-multiple: true   # flattens everything into one dir
+
+      - name: Show what we got
+        run: ls -R artifacts
+
+      - name: "Generate artifact attestation"
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: "artifacts/*"
+
+      - name: Create/Release GitHub Release
+        uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
+        # zizmor: ignore[superfluous-actions]
+        with:
+          files: |
+            artifacts/*
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          fail_on_unmatched_files: true
