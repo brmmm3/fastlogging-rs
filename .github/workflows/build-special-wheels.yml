@@ -83,6 +83,67 @@ jobs:
           name: wheels-linux-${{ matrix.platform.target }}
           path: pyfastlogging/dist/*.whl
 
+  linux-sse:
+    name: "linux-sse (${{ matrix.platform.runner }} / ${{ matrix.platform.target }})"
+    runs-on: ${{ matrix.platform.runner }}
+    strategy:
+      max-parallel: 2
+      matrix:
+        platform:
+          - {
+            runner: ubuntu-latest,
+            target: x86,
+            interpreter: "3.11 3.12 3.13 3.14 3.15 pypy3.11",
+            maturin-args: "--release --out dist"
+          }
+    steps:
+
+      - name: "Checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Setup Python"
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # 7.0.0
+        with:
+          python-version: 3.x
+
+      - name: Install nightly Rust
+        uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
+        with:
+          toolchain: nightly
+          components: rustc, cargo, rustfmt
+
+      - name: Enable sccache properly for nightly
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        run: |
+          echo "RUSTC_WRAPPER=sccache" >> $GITHUB_ENV
+          echo "SCCACHE_IDLE_TIMEOUT=0" >> $GITHUB_ENV
+
+      - name: "Build wheels for older CPUs (SSE)"
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        env:
+          RUSTFLAGS: "-C target-cpu=x86-64-v2 -Zshare-generics=n"
+        with:
+          rust-toolchain: nightly
+          target: ${{ matrix.platform.target }}
+          args: ${{ matrix.platform.maturin-args }} --interpreter ${{ matrix.platform.interpreter }}
+          sccache: ${{ !startsWith(github.ref, 'refs/tags/') }} # zizmor: ignore[cache-poisoning]
+          manylinux: auto
+          working-directory: pyfastlogging
+
+      - name: Add postfix to wheel name
+        run: |
+          for wheel in pyfastlogging/dist/*.whl; do
+            sudo mv "$wheel" "${wheel%.whl}-sse.whl"
+          done
+
+      - name: "Upload wheels"
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # 7.0.1
+        with:
+          name: wheels-linux-${{ matrix.platform.target }}-sse
+          path: pyfastlogging/dist/*.whl
+
   windows:
     name: "windows (${{ matrix.platform.runner }} / ${{ matrix.platform.target }})"
     runs-on: ${{ matrix.platform.runner }}
